@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}查询申请 · 邻里工具借用站{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="panel p-4 p-lg-5 mb-4">
+                <div class="hero-kicker mb-2">居民查询</div>
+                <h1 class="h2">查我的借用记录</h1>
+                <p class="text-secondary">输入登记时使用的联系电话，查看申请状态和预计归还时间。</p>
+                {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+                <form method="get" action="/lookup" class="row g-2">
+                    <input type="hidden" name="submitted" value="1">
+                    <div class="col-md">
+                        <input class="form-control" type="tel" name="phone" value="{{ phone }}"
+                               placeholder="请输入联系电话" required>
+                    </div>
+                    <div class="col-md-auto">
+                        <button class="btn btn-primary" type="submit">查询</button>
+                    </div>
+                </form>
+            </div>
+
+            {% if submitted and not error %}
+            <div class="panel overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>物品</th><th>数量</th><th>预计归还</th><th>状态</th><th></th></tr></thead>
+                        <tbody>
+                        {% for loan in loans %}
+                        <tr class="{% if loan.is_overdue %}overdue-row{% endif %}">
+                            <td>{{ loan.item_name }}</td>
+                            <td>{{ loan.quantity }}</td>
+                            <td>{{ loan.expected_return_at|localtime }}</td>
+                            <td>
+                                <span class="badge text-bg-{{ loan.display_status|status_class }}">
+                                    {{ loan.display_status_label }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary"
+                                   href="/applications/{{ loan.id }}?phone={{ phone|urlencode }}">详情</a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-secondary py-5">没有找到该电话的借用记录。</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

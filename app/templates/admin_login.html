@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}管理员登录 · 邻里工具借用站{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="panel p-4 p-lg-5">
+                <div class="hero-kicker mb-2">管理员入口</div>
+                <h1 class="h2 mb-4">登录管理台</h1>
+                {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+                <form method="post" action="/admin/login">
+                    <input type="hidden" name="next" value="{{ next }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="username">用户名</label>
+                        <input class="form-control" id="username" name="username" autocomplete="username" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label" for="password">密码</label>
+                        <input class="form-control" id="password" name="password" type="password"
+                               autocomplete="current-password" required>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">登录</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

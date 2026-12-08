@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}邻里工具借用站 · 首页{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="container">
+        <div class="row align-items-end g-5">
+            <div class="col-lg-7">
+                <div class="hero-kicker mb-3">Community Tool Library</div>
+                <h1>工具用得上，<br>邻里更亲近。</h1>
+                <p class="lead text-secondary mt-4 mb-0" style="max-width: 620px;">
+                    电钻、梯子、投影仪等公共工具在线登记。选好工具和归还时间，管理员审核后即可取用。
+                </p>
+            </div>
+            <div class="col-lg-5">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="card stat-card h-100">
+                            <div class="card-body p-4">
+                                <div class="text-secondary small mb-3">当前在借</div>
+                                <div class="stat-value">{{ stats.borrowed_units }}</div>
+                                <div class="small text-secondary mt-2">件工具</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card stat-card h-100">
+                            <div class="card-body p-4">
+                                <div class="text-secondary small mb-3">已逾期</div>
+                                <div class="stat-value {% if stats.overdue_units %}text-danger{% endif %}">
+                                    {{ stats.overdue_units }}
+                                </div>
+                                <div class="small text-secondary mt-2">件工具</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="card stat-card">
+                            <div class="card-body px-4 py-3 d-flex justify-content-between">
+                                <span class="text-secondary">待审核申请</span>
+                                <strong>{{ stats.pending_requests }} 条</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <div class="hero-kicker">可借物品</div>
+            <h2 class="h3 mt-1 mb-0">看看现在能借什么</h2>
+        </div>
+        <form class="d-flex gap-2" method="get" action="/">
+            <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="搜索物品名称">
+            <button class="btn btn-outline-primary" type="submit">搜索</button>
+        </form>
+    </div>
+
+    {% if items %}
+    <div class="row g-4">
+        {% for item in items %}
+        <div class="col-md-6 col-xl-4">
+            <article class="card item-card">
+                <div class="card-body p-4 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start gap-3">
+                        <div>
+                            <span class="badge text-bg-light mb-2">
+                                {{ "需审核" if item.requires_review else "直接借出" }}
+                            </span>
+                            <h3 class="h4 mb-1">{{ item.name }}</h3>
+                            <div class="record-meta">押金 {{ item.deposit_cents|money }} / 件</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="availability {% if item.available_quantity == 0 %}text-secondary{% else %}text-success{% endif %}">
+                                {{ item.available_quantity }}
+                            </div>
+                            <div class="record-meta">可借 / {{ item.quantity }} 件</div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center">
+                        <span class="small text-secondary">累计借用 {{ item.history_count }} 次</span>
+                        {% if item.available_quantity > 0 %}
+                        <a class="btn btn-sm btn-primary" href="/borrow/{{ item.id }}">立即借用</a>
+                        {% else %}
+                        <button class="btn btn-sm btn-secondary" disabled>暂无可借</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel p-5 text-center">
+        <h3 class="h5">没有找到可借物品</h3>
+        <p class="text-secondary mb-0">换个关键词试试，或联系管理员录入。</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
+

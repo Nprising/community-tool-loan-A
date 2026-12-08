@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}物品管理 · 邻里工具借用站{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <a class="small text-decoration-none" href="/admin">← 返回管理台</a>
+            <h1 class="h2 mt-2 mb-0">物品管理</h1>
+        </div>
+        <a class="btn btn-outline-primary" href="/admin/loans">借用记录</a>
+    </div>
+    {% if ok %}<div class="alert alert-success">{{ ok }}</div>{% endif %}
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+    <div class="row g-4">
+        <div class="col-xl-4">
+            <div class="panel p-4">
+                <h2 class="h5 mb-3">录入新物品</h2>
+                <form method="post" action="/admin/items">
+                    <div class="mb-3">
+                        <label class="form-label" for="name">名称</label>
+                        <input class="form-control" id="name" name="name" maxlength="80"
+                               value="{{ form.name if form else '' }}" placeholder="例如：冲击电钻" required>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label" for="quantity">数量</label>
+                            <input class="form-control" id="quantity" name="quantity" type="number" min="0"
+                                   value="{{ form.quantity if form else 1 }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="deposit">押金 / 件</label>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                <input class="form-control" id="deposit" name="deposit" type="number"
+                                       min="0" step="0.01" value="{{ form.deposit if form else '0.00' }}" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-check my-4">
+                        <input class="form-check-input" type="checkbox" id="requires_review"
+                               name="requires_review"
+                               {% if not form or form.requires_review %}checked{% endif %}>
+                        <label class="form-check-label" for="requires_review">借用前需要管理员审核</label>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">录入物品</button>
+                </form>
+            </div>
+        </div>
+        <div class="col-xl-8">
+            <div class="panel overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                        <tr><th>物品</th><th>库存 / 可借</th><th>押金</th><th>审核</th><th>状态</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td>
+                                <strong>{{ item.name }}</strong>
+                                <div class="record-meta">历史借用 {{ item.history_count }} 次</div>
+                            </td>
+                            <td>{{ item.quantity }} / <strong>{{ item.available_quantity }}</strong></td>
+                            <td>{{ item.deposit_cents|money }}</td>
+                            <td>{{ "需要" if item.requires_review else "不需要" }}</td>
+                            <td>
+                                {% if item.active %}
+                                <span class="badge text-bg-success">启用</span>
+                                {% else %}
+                                <span class="badge text-bg-secondary">已停用</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <form method="post" action="/admin/items/{{ item.id }}/toggle" class="m-0">
+                                    <input type="hidden" name="active" value="{{ '0' if item.active else '1' }}">
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit">
+                                        {{ "停用" if item.active else "重新启用" }}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center py-5 text-secondary">还没有录入物品。</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <p class="small text-secondary mt-3 mb-0">停用物品只会关闭新的借用入口，库存与全部历史记录仍会保留。</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

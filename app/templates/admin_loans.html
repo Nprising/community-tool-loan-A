@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}借用记录 · 邻里工具借用站{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <a class="small text-decoration-none" href="/admin">← 返回管理台</a>
+            <h1 class="h2 mt-2 mb-0">借用记录</h1>
+        </div>
+        <a class="btn btn-outline-success"
+           href="/admin/export/loans.csv?q={{ q|urlencode }}&status={{ status|urlencode }}">导出当前筛选 CSV</a>
+    </div>
+    {% if ok %}<div class="alert alert-success">{{ ok }}</div>{% endif %}
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+    <div class="panel p-3 p-lg-4 mb-4">
+        <form class="row g-2" method="get" action="/admin/loans">
+            <div class="col-lg">
+                <input class="form-control" type="search" name="q" value="{{ q }}"
+                       placeholder="搜索物品、姓名或电话">
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <select class="form-select" name="status">
+                    <option value="">全部状态</option>
+                    {% for value, label in [
+                        ("pending", "待审核"), ("borrowed", "在借"),
+                        ("overdue", "当前逾期"), ("returned", "已归还"),
+                        ("late_returned", "逾期归还"), ("rejected", "已驳回")
+                    ] %}
+                    <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-primary" type="submit">筛选</button>
+                <a class="btn btn-outline-secondary" href="/admin/loans">重置</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="panel overflow-hidden">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                <tr><th>#</th><th>物品 / 数量</th><th>居民</th><th>申请 / 预计归还</th><th>状态</th><th></th></tr>
+                </thead>
+                <tbody>
+                {% for loan in result.loans %}
+                <tr class="{% if loan.is_overdue %}overdue-row{% elif loan.was_overdue %}late-returned-row{% endif %}">
+                    <td>{{ loan.id }}</td>
+                    <td>
+                        <strong>{{ loan.item_name }}</strong>
+                        {% if not loan.item_active %}<span class="badge text-bg-secondary ms-1">物品已停用</span>{% endif %}
+                        <div class="record-meta">{{ loan.quantity }} 件 · {{ loan.deposit_cents|money }}</div>
+                    </td>
+                    <td>
+                        {{ loan.requester_name }}
+                        <div class="record-meta">{{ loan.requester_phone }}</div>
+                    </td>
+                    <td>
+                        <div>{{ loan.expected_return_at|localtime }}</div>
+                        <div class="record-meta">申请 {{ loan.requested_at|localtime }}</div>
+                    </td>
+                    <td>
+                        <span class="badge text-bg-{{ loan.display_status|status_class }}">
+                            {{ loan.display_status_label }}
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        {% if loan.status == "pending" %}
+                        <form method="post" action="/admin/loans/{{ loan.id }}/approve" class="d-inline">
+                            <button class="btn btn-sm btn-primary" type="submit">通过</button>
+                        </form>
+                        {% elif loan.status == "borrowed" %}
+                        <form method="post" action="/admin/loans/{{ loan.id }}/return" class="d-inline">
+                            <button class="btn btn-sm btn-success" type="submit">归还</button>
+                        </form>
+                        {% endif %}
+                        <a class="btn btn-sm btn-outline-secondary" href="/admin/loans/{{ loan.id }}">详情</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center py-5 text-secondary">当前筛选没有记录。</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
+        <div class="small text-secondary">共 {{ result.total }} 条，第 {{ result.page }} / {{ result.total_pages }} 页</div>
+        {% if result.total_pages > 1 %}
+        <nav aria-label="借用记录分页">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item {% if result.page == 1 %}disabled{% endif %}">
+                    <a class="page-link" href="?q={{ q|urlencode }}&status={{ status|urlencode }}&page={{ result.page - 1 }}">上一页</a>
+                </li>
+                {% for number in range(1, result.total_pages + 1) %}
+                    {% if number == 1 or number == result.total_pages or (number - result.page)|abs <= 2 %}
+                    <li class="page-item {% if number == result.page %}active{% endif %}">
+                        <a class="page-link" href="?q={{ q|urlencode }}&status={{ status|urlencode }}&page={{ number }}">{{ number }}</a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {% if result.page == result.total_pages %}disabled{% endif %}">
+                    <a class="page-link" href="?q={{ q|urlencode }}&status={{ status|urlencode }}&page={{ result.page + 1 }}">下一页</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

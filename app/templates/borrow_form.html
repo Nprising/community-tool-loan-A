@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}借用 {{ item.name }} · 邻里工具借用站{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center g-4">
+        <div class="col-lg-5">
+            <div class="panel p-4 p-lg-5">
+                <a class="small text-decoration-none" href="/">← 返回物品列表</a>
+                <div class="hero-kicker mt-4 mb-2">借用登记</div>
+                <h1 class="h2">{{ item.name }}</h1>
+                <p class="text-secondary">填写联系方式和预计归还时间，提交后会保留相应库存。</p>
+                <dl class="row mt-4 mb-0">
+                    <dt class="col-6 fw-normal text-secondary">当前可借</dt>
+                    <dd class="col-6 text-end fw-bold">{{ item.available_quantity }} / {{ item.quantity }} 件</dd>
+                    <dt class="col-6 fw-normal text-secondary">押金</dt>
+                    <dd class="col-6 text-end fw-bold">{{ item.deposit_cents|money }} / 件</dd>
+                    <dt class="col-6 fw-normal text-secondary">借出方式</dt>
+                    <dd class="col-6 text-end fw-bold">{{ "管理员审核后借出" if item.requires_review else "提交后直接借出" }}</dd>
+                </dl>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="panel p-4 p-lg-5">
+                {% if error %}
+                <div class="alert alert-danger" role="alert">{{ error }}</div>
+                {% endif %}
+                <form method="post" action="/borrow/{{ item.id }}" id="borrow-form">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="requester_name">姓名</label>
+                            <input class="form-control" id="requester_name" name="requester_name"
+                                   maxlength="40" value="{{ form.requester_name or '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="requester_phone">联系电话</label>
+                            <input class="form-control" id="requester_phone" name="requester_phone"
+                                   inputmode="tel" maxlength="24" value="{{ form.requester_phone or '' }}" required>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label" for="quantity">借用数量</label>
+                            <input class="form-control" id="quantity" name="quantity" type="number"
+                                   min="1" max="{{ item.available_quantity }}"
+                                   value="{{ form.quantity if form.quantity else 1 }}" required>
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label" for="expected_return_local">预计归还时间</label>
+                            <input class="form-control" id="expected_return_local" type="datetime-local"
+                                   value="{{ form.expected_return_local or '' }}" required>
+                            <input type="hidden" name="expected_return_at" id="expected_return_at">
+                            <div class="form-text">预计归还时间为当前设备本地时间，系统会转换为 UTC 保存。</div>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 pt-3 border-top">
+                        <span class="small text-secondary">
+                            预计押金合计：
+                            <strong id="deposit-total">{{ item.deposit_cents|money }}</strong>
+                        </span>
+                        <button class="btn btn-primary px-4" type="submit">
+                            {{ "提交审核" if item.requires_review else "确认借用" }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+    const form = document.getElementById('borrow-form');
+    const localInput = document.getElementById('expected_return_local');
+    const utcInput = document.getElementById('expected_return_at');
+    const quantityInput = document.getElementById('quantity');
+    const total = document.getElementById('deposit-total');
+    const unitCents = Number({{ item.deposit_cents }});
+
+    function updateTotal() {
+        const quantity = Math.max(0, Number(quantityInput.value) || 0);
+        total.textContent = '¥' + (unitCents * quantity / 100).toFixed(2);
+    }
+
+    quantityInput.addEventListener('input', updateTotal);
+    form.addEventListener('submit', () => {
+        if (localInput.value) {
+            const value = new Date(localInput.value);
+            if (!Number.isNaN(value.getTime())) {
+                utcInput.value = value.toISOString();
+            }
+        }
+    });
+    updateTotal();
+})();
+</script>
+{% endblock %}
+

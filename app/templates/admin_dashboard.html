@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}管理台 · 邻里工具借用站{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <div class="hero-kicker mb-2">管理台</div>
+            <h1 class="h2 mb-0">今天的借用情况</h1>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" href="/admin/items">物品管理</a>
+            <a class="btn btn-primary" href="/admin/loans">全部记录</a>
+        </div>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card h-100"><div class="card-body">
+                <div class="text-secondary small">启用物品</div>
+                <div class="stat-value mt-2">{{ stats.active_items }}</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card h-100"><div class="card-body">
+                <div class="text-secondary small">当前在借</div>
+                <div class="stat-value mt-2">{{ stats.borrowed_units }}</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card h-100"><div class="card-body">
+                <div class="text-secondary small">待审核</div>
+                <div class="stat-value mt-2">{{ stats.pending_requests }}</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card h-100"><div class="card-body">
+                <div class="text-secondary small">逾期数量</div>
+                <div class="stat-value mt-2 {% if stats.overdue_units %}text-danger{% endif %}">
+                    {{ stats.overdue_units }}
+                </div>
+            </div></div>
+        </div>
+    </div>
+    <div class="panel overflow-hidden">
+        <div class="p-4 d-flex justify-content-between align-items-center border-bottom">
+            <h2 class="h5 mb-0">最新申请</h2>
+            <a class="small" href="/admin/loans">查看全部 →</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>#</th><th>物品 / 居民</th><th>数量</th><th>预计归还</th><th>状态</th></tr></thead>
+                <tbody>
+                {% for loan in recent %}
+                <tr class="{% if loan.is_overdue %}overdue-row{% endif %}">
+                    <td><a href="/admin/loans/{{ loan.id }}">#{{ loan.id }}</a></td>
+                    <td><strong>{{ loan.item_name }}</strong><div class="record-meta">{{ loan.requester_name }} · {{ loan.requester_phone }}</div></td>
+                    <td>{{ loan.quantity }}</td>
+                    <td>{{ loan.expected_return_at|localtime }}</td>
+                    <td><span class="badge text-bg-{{ loan.display_status|status_class }}">{{ loan.display_status_label }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center py-5 text-secondary">暂无借用记录。</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

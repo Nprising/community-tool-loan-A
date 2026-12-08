@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}记录 #{{ loan.id }} · 管理台{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <a class="small text-decoration-none" href="/admin/loans">← 返回借用记录</a>
+            {% if ok %}<div class="alert alert-success mt-3">{{ ok }}</div>{% endif %}
+            {% if error %}<div class="alert alert-danger mt-3">{{ error }}</div>{% endif %}
+            <div class="panel p-4 p-lg-5 mt-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                    <div>
+                        <div class="hero-kicker mb-2">借用记录 #{{ loan.id }}</div>
+                        <h1 class="h2 mb-1">{{ loan.item_name }}</h1>
+                        <div class="text-secondary">{{ loan.quantity }} 件 · 押金 {{ loan.deposit_cents|money }}</div>
+                    </div>
+                    <span class="badge fs-6 text-bg-{{ loan.display_status|status_class }}">
+                        {{ loan.display_status_label }}
+                    </span>
+                </div>
+
+                {% if loan.is_overdue %}
+                <div class="alert alert-danger mt-4">已超过预计归还时间，该记录在列表中自动标红。</div>
+                {% elif loan.was_overdue %}
+                <div class="alert alert-warning mt-4">该记录为逾期后归还。</div>
+                {% endif %}
+
+                <dl class="row public-detail mt-4">
+                    <dt class="col-sm-4">居民姓名</dt><dd class="col-sm-8">{{ loan.requester_name }}</dd>
+                    <dt class="col-sm-4">联系电话</dt><dd class="col-sm-8">{{ loan.requester_phone }}</dd>
+                    <dt class="col-sm-4">物品状态</dt><dd class="col-sm-8">{{ "启用" if loan.item_active else "已停用" }}</dd>
+                    <dt class="col-sm-4">申请时间</dt><dd class="col-sm-8">{{ loan.requested_at|localtime }}</dd>
+                    <dt class="col-sm-4">预计归还</dt>
+                    <dd class="col-sm-8 {% if loan.is_overdue %}text-danger fw-bold{% endif %}">
+                        {{ loan.expected_return_at|localtime }}
+                    </dd>
+                    <dt class="col-sm-4">审核时间</dt><dd class="col-sm-8">{{ loan.reviewed_at|localtime }}</dd>
+                    <dt class="col-sm-4">实际借出</dt><dd class="col-sm-8">{{ loan.borrowed_at|localtime }}</dd>
+                    <dt class="col-sm-4">实际归还</dt><dd class="col-sm-8">{{ loan.returned_at|localtime }}</dd>
+                    {% if loan.rejection_reason %}
+                    <dt class="col-sm-4">驳回原因</dt><dd class="col-sm-8">{{ loan.rejection_reason }}</dd>
+                    {% endif %}
+                </dl>
+
+                <div class="border-top pt-4 mt-3">
+                    {% if loan.status == "pending" %}
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md">
+                            <form method="post" action="/admin/loans/{{ loan.id }}/approve">
+                                <button class="btn btn-primary" type="submit">审核通过并借出</button>
+                            </form>
+                        </div>
+                        <div class="col-md-6">
+                            <form method="post" action="/admin/loans/{{ loan.id }}/reject">
+                                <label class="form-label small" for="reason">驳回原因（选填）</label>
+                                <div class="input-group">
+                                    <input class="form-control" id="reason" name="reason" maxlength="200">
+                                    <button class="btn btn-outline-secondary" type="submit">驳回</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    {% elif loan.status == "borrowed" %}
+                    <form method="post" action="/admin/loans/{{ loan.id }}/return">
+                        <button class="btn btn-success" type="submit">登记归还</button>
+                    </form>
+                    {% else %}
+                    <span class="text-secondary">该记录已完成，无待处理操作。</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

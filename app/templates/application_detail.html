@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}申请 #{{ loan.id }} · 邻里工具借用站{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="panel p-4 p-lg-5">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                    <div>
+                        <div class="hero-kicker mb-2">申请编号 #{{ loan.id }}</div>
+                        <h1 class="h2 mb-1">{{ loan.item_name }}</h1>
+                        <p class="text-secondary mb-0">{{ loan.quantity }} 件 · 押金 {{ loan.deposit_cents|money }}</p>
+                    </div>
+                    <span class="badge fs-6 text-bg-{{ loan.display_status|status_class }}">
+                        {{ loan.display_status_label }}
+                    </span>
+                </div>
+
+                {% if loan.status == "pending" %}
+                <div class="alert alert-warning mt-4 mb-0">申请已提交并占用库存，请等待管理员审核。</div>
+                {% elif loan.status == "borrowed" and loan.is_overdue %}
+                <div class="alert alert-danger mt-4 mb-0">已超过预计归还时间，请尽快归还并联系管理员。</div>
+                {% elif loan.status == "borrowed" %}
+                <div class="alert alert-primary mt-4 mb-0">审核已通过，工具当前处于借出状态。</div>
+                {% elif loan.status == "rejected" %}
+                <div class="alert alert-secondary mt-4 mb-0">
+                    申请未通过。{% if loan.rejection_reason %}原因：{{ loan.rejection_reason }}{% endif %}
+                </div>
+                {% else %}
+                <div class="alert alert-success mt-4 mb-0">工具已归还，本次借用结束。</div>
+                {% endif %}
+
+                <dl class="row public-detail mt-4 mb-0">
+                    <dt class="col-sm-4">借用居民</dt>
+                    <dd class="col-sm-8">{{ loan.requester_name }}</dd>
+                    <dt class="col-sm-4">联系电话</dt>
+                    <dd class="col-sm-8">{{ loan.requester_phone }}</dd>
+                    <dt class="col-sm-4">申请时间</dt>
+                    <dd class="col-sm-8">{{ loan.requested_at|localtime }}</dd>
+                    <dt class="col-sm-4">预计归还</dt>
+                    <dd class="col-sm-8 {% if loan.is_overdue %}text-danger{% endif %}">
+                        {{ loan.expected_return_at|localtime }}
+                    </dd>
+                    <dt class="col-sm-4">实际归还</dt>
+                    <dd class="col-sm-8">{{ loan.returned_at|localtime }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
